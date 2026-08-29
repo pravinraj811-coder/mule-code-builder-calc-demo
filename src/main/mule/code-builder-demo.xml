@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="code-builder-demo-httpListenerConfig" doc:description="Configures HTTP listener on host 0.0.0.0 port 8081 for all incoming API requests">
+        <http:listener-connection host="0.0.0.0" port="8081" doc:description="Binds the HTTP server to all network interfaces on port 8081" />
+    </http:listener-config>
+    <apikit:config name="code-builder-demo-config" api="resource::eea53da0-c5d6-4e9b-a93e-ff6ba2e79720:code-builder-demo:1.0.0:raml:zip:code-builder-demo.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" doc:description="Configures APIKit router using the RAML spec, mapping outbound headers and HTTP status variables" />
+    <flow name="code-builder-demo-main" doc:description="Main entry point that receives all API requests under /api/* and routes them via the APIKit router">
+        <http:listener config-ref="code-builder-demo-httpListenerConfig" path="/api/*" doc:description="Listens on /api/* and returns HTTP responses with dynamic status codes and outbound headers">
+            <http:response statusCode="#[vars.httpStatus default 200]" doc:description="Returns a successful HTTP response with a dynamic status code and outbound headers">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]" doc:description="Returns an error HTTP response with the payload as body and a dynamic status code">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="code-builder-demo-config" doc:description="Routes each request to the matching implementation flow based on the RAML API specification" />
+        <error-handler doc:description="Handles APIKit validation errors and returns the appropriate HTTP error status and JSON message">
+            <on-error-propagate type="APIKIT:BAD_REQUEST" doc:description="Catches APIKIT:BAD_REQUEST errors and returns a 400 JSON response to the client">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 400">
+                    <ee:message doc:description="Sets the response payload to a JSON Bad Request error message">
+                        <ee:set-payload doc:description="Produces JSON with Bad request message for 400 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Bad request"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 400 to indicate a Bad Request error">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_FOUND" doc:description="Catches APIKIT:NOT_FOUND errors and returns a 404 JSON response to the client">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 404">
+                    <ee:message doc:description="Sets the response payload to a JSON Not Found error message">
+                        <ee:set-payload doc:description="Produces JSON with Resource not found message for 404 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 404 to indicate a Resource Not Found error">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:METHOD_NOT_ALLOWED" doc:description="Catches APIKIT:METHOD_NOT_ALLOWED errors and returns a 405 JSON response to the client">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 405">
+                    <ee:message doc:description="Sets the response payload to a JSON Method Not Allowed error message">
+                        <ee:set-payload doc:description="Produces JSON with Method not allowed message for 405 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Method not allowed"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 405 to indicate a Method Not Allowed error">405</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_ACCEPTABLE" doc:description="Catches APIKIT:NOT_ACCEPTABLE errors and returns a 406 JSON response to the client">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 406">
+                    <ee:message doc:description="Sets the response payload to a JSON Not Acceptable error message">
+                        <ee:set-payload doc:description="Produces JSON with Not acceptable message for 406 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not acceptable"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 406 to indicate a Not Acceptable error">406</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:UNSUPPORTED_MEDIA_TYPE" doc:description="Catches APIKIT:UNSUPPORTED_MEDIA_TYPE errors and returns a 415 JSON response to the client">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 415">
+                    <ee:message doc:description="Sets the response payload to a JSON Unsupported Media Type error message">
+                        <ee:set-payload doc:description="Produces JSON with Unsupported media type message for 415 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Unsupported media type"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 415 to indicate an Unsupported Media Type error">415</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+            <on-error-propagate type="APIKIT:NOT_IMPLEMENTED" doc:description="Catches APIKIT:NOT_IMPLEMENTED errors and returns a 501 JSON response to the client">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 501">
+                    <ee:message doc:description="Sets the response payload to a JSON Not Implemented error message">
+                        <ee:set-payload doc:description="Produces JSON with Not Implemented message for 501 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Not Implemented"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 501 to indicate a Not Implemented error">501</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="code-builder-demo-console" doc:description="Serves the APIKit API console UI at /console/* for interactive API documentation and testing">
+        <http:listener config-ref="code-builder-demo-httpListenerConfig" path="/console/*" doc:description="Listens on /console/* and returns HTTP responses with dynamic status codes and outbound headers">
+            <http:response statusCode="#[vars.httpStatus default 200]" doc:description="Returns a successful HTTP response with a dynamic status code and outbound headers">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]" doc:description="Returns an error HTTP response with the payload as body and a dynamic status code">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="code-builder-demo-config" doc:description="Renders the APIKit interactive API console for browsing and testing available API endpoints" />
+        <error-handler doc:description="Handles APIKIT:NOT_FOUND errors for the API console and returns a 404 JSON response">
+            <on-error-propagate type="APIKIT:NOT_FOUND" doc:description="Catches APIKIT:NOT_FOUND errors on the console path and returns a 404 JSON response">
+                <ee:transform doc:name="Transform Message" doc:description="Transforms the error response to a JSON payload and sets httpStatus to 404 for console">
+                    <ee:message doc:description="Sets the response payload to a JSON Not Found error message for console requests">
+                        <ee:set-payload doc:description="Produces JSON with Resource not found message for console 404 error responses"><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 404 to indicate a Resource Not Found error on the console">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\calculate:code-builder-demo-config" doc:description="Handles GET /calculate requests by delegating to the calculate-operation sub-flow and returning the computed result">
+        <flow-ref name="calculate-operation-sub-flow" doc:name="Calculate Operation" doc:description="Delegates to the calculate-operation sub-flow to perform the requested arithmetic operation" />
+    </flow>
+    <sub-flow name="calculate-operation-sub-flow" doc:description="Performs arithmetic operations on two integers using a choice router to branch on the operator query parameter">
+        <choice doc:name="Route by Operator" doc:description="Routes processing to the correct arithmetic branch based on the operator query parameter value">
+            <when expression="#[attributes.queryParams.operator == '+']" doc:name="Addition" doc:description="Handles addition when the operator is plus">
+                <ee:transform doc:name="Add Numbers" doc:description="Adds number1 and number2 from query params and returns the result as JSON">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  result: (attributes.queryParams.number1 as Number) + (attributes.queryParams.number2 as Number)
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <when expression="#[attributes.queryParams.operator == '-']" doc:name="Subtraction" doc:description="Handles subtraction when the operator is minus; negative results are returned as-is">
+                <ee:transform doc:name="Subtract Numbers" doc:description="Subtracts number2 from number1 and returns the result as JSON; negative results flow through unchanged">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  result: (attributes.queryParams.number1 as Number) - (attributes.queryParams.number2 as Number)
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <when expression="#[attributes.queryParams.operator == '*']" doc:name="Multiplication" doc:description="Handles multiplication when the operator is asterisk">
+                <ee:transform doc:name="Multiply Numbers" doc:description="Multiplies number1 by number2 from query params and returns the result as JSON">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  result: (attributes.queryParams.number1 as Number) * (attributes.queryParams.number2 as Number)
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <when expression="#[attributes.queryParams.operator == '/']" doc:name="Division" doc:description="Handles division when the operator is forward slash">
+                <ee:transform doc:name="Divide Numbers" doc:description="Divides number1 by number2 from query params and returns the result as JSON">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  result: (attributes.queryParams.number1 as Number) / (attributes.queryParams.number2 as Number)
+}]]></ee:set-payload>
+                    </ee:message>
+                </ee:transform>
+            </when>
+            <otherwise doc:name="Unknown Operator" doc:description="Fallback branch for any operator not matched above; not reachable due to APIKit enum validation">
+                <ee:transform doc:name="Unknown Operator Response" doc:description="Returns a 400 error message for any unrecognised operator value">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  message: "Invalid operator. Allowed values are '+', '-', '*', '/'."
+}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus" doc:description="Sets httpStatus to 400 for an unrecognised operator value">400</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </otherwise>
+        </choice>
+    </sub-flow>
+</mule>

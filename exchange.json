@@ -1,0 +1,12 @@
+{
+  "main": "code-builder-demo.raml",
+  "name": "code-builder-demo",
+  "classifier": "raml",
+  "apiVersion": "v1",
+  "organizationId": "eea53da0-c5d6-4e9b-a93e-ff6ba2e79720",
+  "descriptorVersion": "1.0.0",
+  "groupId": "eea53da0-c5d6-4e9b-a93e-ff6ba2e79720",
+  "assetId": "code-builder-demo",
+  "version": "1.0.0",
+  "tags": []
+}

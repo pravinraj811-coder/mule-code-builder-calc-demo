@@ -1,0 +1,106 @@
+#%RAML 1.0
+---
+title: code-builder-demo
+version: 1.0
+description: An API for performing basic mathematical calculations.
+baseUri: https://api.code-builder-demo.com
+mediaType: application/json
+
+types:
+  CalculationResult:
+    type: object
+    properties:
+      result:
+        type: number
+        description: The result of the mathematical calculation.
+
+  ErrorResponse:
+    type: object
+    properties:
+      error:
+        type: string
+        description: A description of the error that occurred.
+
+/calculate:
+  get:
+    description: Perform a mathematical calculation using two numbers and an operator.
+    queryParameters:
+      number1:
+        type: integer
+        required: true
+        description: The first number in the calculation. Must be an integer.
+      number2:
+        type: integer
+        required: true
+        description: The second number in the calculation. Must be an integer.
+      operator:
+        type: string
+        required: true
+        enum: ["+", "-", "*", "/"]
+        description: The mathematical operator to use. Allowed values are '+', '-', '*', '/'.
+    responses:
+      200:
+        description: Successful calculation.
+        body:
+          application/json:
+            type: CalculationResult
+            examples:
+              additionExample:
+                description: "Addition: 10 + 5 = 15 (request: ?number1=10&number2=5&operator=%2B)"
+                value: |
+                  {
+                    "result": 15
+                  }
+              subtractionExample:
+                description: "Subtraction: 10 - 3 = 7 (request: ?number1=10&number2=3&operator=-)"
+                value: |
+                  {
+                    "result": 7
+                  }
+              multiplicationExample:
+                description: "Multiplication: 4 x 6 = 24 (request: ?number1=4&number2=6&operator=%2A)"
+                value: |
+                  {
+                    "result": 24
+                  }
+              divisionExample:
+                description: "Division: 20 / 4 = 5 (request: ?number1=20&number2=4&operator=%2F)"
+                value: |
+                  {
+                    "result": 5
+                  }
+      400:
+        description: Bad Request. Invalid input such as missing parameters, wrong types, or invalid operator.
+        body:
+          application/json:
+            type: ErrorResponse
+            examples:
+              invalidOperator:
+                description: "Invalid operator supplied (request: ?number1=10&number2=5&operator=x)"
+                value: |
+                  {
+                    "error": "Invalid operator. Allowed values are '+', '-', '*', '/'."
+                  }
+              nonIntegerNumber:
+                description: "Non-integer value for number1 (request: ?number1=10.5&number2=5&operator=%2B)"
+                value: |
+                  {
+                    "error": "number1 and number2 must be integers."
+                  }
+              missingParameter:
+                description: "Required query parameter is missing (request: ?number1=10&operator=%2B)"
+                value: |
+                  {
+                    "error": "Missing required parameter: number2."
+                  }
+      422:
+        description: Unprocessable Entity. Division by zero is not allowed.
+        body:
+          application/json:
+            type: ErrorResponse
+            example:
+              description: "Division by zero attempted (request: ?number1=10&number2=0&operator=%2F)"
+              value: |
+                {
+                  "error": "Division by zero is not allowed."
+                }
